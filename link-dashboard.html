@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINK Thesis Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:       #080c10;
+    --surface:  #0d1117;
+    --border:   #1c2333;
+    --muted:    #8b949e;
+    --text:     #c9d1d9;
+    --bright:   #e6edf3;
+    --blue:     #1f6feb;
+    --blue-dim: #162235;
+    --green:    #3fb950;
+    --green-dim:#122118;
+    --yellow:   #d29922;
+    --yellow-dim:#1f1a0e;
+    --red:      #f85149;
+    --red-dim:  #2a1117;
+    --link:     #2c74d8;
+    --link-glow:#1f6feb44;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 24px 20px 40px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left h1 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--bright);
+    letter-spacing: 0.04em;
+  }
+  .header-left .subtitle {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .header-right {
+    text-align: right;
+  }
+  .price-display {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--bright);
+  }
+  .price-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .price-change {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ── THESIS STATUS BAR ── */
+  .thesis-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .thesis-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+  .thesis-items {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .thesis-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .thesis-item.live {
+    color: var(--green);
+    border-color: var(--green);
+    background: var(--green-dim);
+  }
+  .thesis-item.imminent {
+    color: var(--yellow);
+    border-color: var(--yellow);
+    background: var(--yellow-dim);
+  }
+  .thesis-item.pending {
+    color: var(--muted);
+    border-color: var(--border);
+    background: transparent;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  .dot.pulse {
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── GRID ── */
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 500px) {
+    .grid-4, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .price-display { font-size: 22px; }
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent, var(--border));
+  }
+  .card.blue::before  { --accent: var(--blue); }
+  .card.green::before { --accent: var(--green); }
+  .card.yellow::before { --accent: var(--yellow); }
+  .card.red::before   { --accent: var(--red); }
+
+  .card-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .card-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--bright);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .card-value.large { font-size: 26px; }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .card-change {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  .card-source {
+    font-size: 9px;
+    color: #4a5568;
+    margin-top: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .card-source a {
+    color: #4a5568;
+    text-decoration: none;
+    border-bottom: 1px solid #4a5568;
+  }
+  .card-source a:hover { color: var(--muted); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    margin-top: 10px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .progress-track {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+  .fill-blue   { background: var(--blue); }
+  .fill-green  { background: var(--green); }
+  .fill-yellow { background: var(--yellow); }
+  .fill-red    { background: var(--red); }
+
+  /* ── COLLATERAL SECURITY GAUGE ── */
+  .gauge-section {
+    margin-bottom: 16px;
+  }
+  .gauge-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .gauge-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--red) 0%, var(--yellow) 40%, var(--green) 100%);
+  }
+  .gauge-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .gauge-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .gauge-number {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 48px;
+    font-weight: 600;
+    color: var(--red);
+    line-height: 1;
+  }
+  .gauge-context {
+    flex: 1;
+    min-width: 200px;
+  }
+  .gauge-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .gauge-row:last-child { border-bottom: none; }
+  .gauge-row-label { color: var(--muted); }
+  .gauge-row-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    color: var(--bright);
+  }
+  .gauge-thresholds {
+    margin-top: 16px;
+  }
+  .threshold-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 11px;
+  }
+  .threshold-label { color: var(--muted); min-width: 140px; }
+  .threshold-price {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    min-width: 60px;
+  }
+  .threshold-bar-wrap {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .threshold-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  /* ── MINI SPARKLINE ── */
+  .sparkline { width: 100%; height: 40px; margin-top: 8px; }
+
+  /* ── LINKS PANEL ── */
+  .links-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .links-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .links-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 500px) { .links-grid { grid-template-columns: 1fr; } }
+  .link-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 0.15s, background 0.15s;
+    cursor: pointer;
+  }
+  .link-btn:hover {
+    border-color: var(--blue);
+    background: var(--blue-dim);
+    color: var(--bright);
+  }
+  .link-icon {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .link-icon.blue   { background: var(--blue-dim);   color: var(--blue); }
+  .link-icon.green  { background: var(--green-dim);  color: var(--green); }
+  .link-icon.yellow { background: var(--yellow-dim); color: var(--yellow); }
+  .link-icon.red    { background: var(--red-dim);    color: var(--red); }
+  .link-text { flex: 1; }
+  .link-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--bright);
+    margin-bottom: 1px;
+  }
+  .link-desc { font-size: 10px; color: var(--muted); }
+  .link-arrow {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── FLYWHEEL ── */
+  .flywheel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .flywheel-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .flywheel-steps {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .fw-step {
+    text-align: center;
+    padding: 8px 10px;
+    flex: 1;
+    min-width: 90px;
+  }
+  .fw-step-icon {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .fw-step-label {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .fw-step-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  .fw-arrow {
+    color: var(--border);
+    font-size: 16px;
+    flex-shrink: 0;
+    padding: 0 2px;
+  }
+
+  /* ── DEADLINE COUNTDOWN ── */
+  .deadline-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--yellow);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .deadline-icon { font-size: 20px; }
+  .deadline-text { flex: 1; }
+  .deadline-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--yellow);
+    margin-bottom: 4px;
+  }
+  .deadline-main {
+    font-size: 13px;
+    color: var(--bright);
+    font-weight: 500;
+  }
+  .deadline-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .deadline-timer {
+    display: flex;
+    gap: 12px;
+  }
+  .timer-block {
+    text-align: center;
+  }
+  .timer-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--yellow);
+    line-height: 1;
+  }
+  .timer-unit {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 2px;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #4a5568;
+    margin-bottom: 10px;
+    margin-top: 4px;
+    padding-left: 2px;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .footer-left {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: #4a5568;
+  }
+  .footer-right {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: #4a5568;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 5px;
+    animation: pulse 2s infinite;
+  }
+
+  /* ── SVG CHARTS ── */
+  svg text { font-family: 'IBM Plex Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>⬡ LINK THESIS DASHBOARD</h1>
+    <div class="subtitle">Collateral Security · Reserve · Fee Revenue · Staking · TVS</div>
+  </div>
+  <div class="header-right">
+    <div class="price-display" id="linkPrice">$7.98</div>
+    <div class="price-label">LINK / USD · LIVE</div>
+    <div class="price-change" id="priceChange">— loading</div>
+  </div>
+</div>
+
+<!-- THESIS CATALYST STATUS -->
+<div class="thesis-bar">
+  <div class="thesis-label">Catalysts</div>
+  <div class="thesis-items">
+    <div class="thesis-item live"><span class="dot pulse"></span>Swift Ledger LIVE</div>
+    <div class="thesis-item live"><span class="dot pulse"></span>SEC Clarity ✓</div>
+    <div class="thesis-item live"><span class="dot pulse"></span>PAL v2 Live</div>
+    <div class="thesis-item live"><span class="dot pulse"></span>Robinhood Chain Live</div>
+    <div class="thesis-item live"><span class="dot pulse"></span>FIFA Prediction Markets</div>
+    <div class="thesis-item imminent"><span class="dot pulse"></span>DTCC July Test</div>
+    <div class="thesis-item imminent"><span class="dot pulse"></span>Clarity Act Senate</div>
+    <div class="thesis-item imminent"><span class="dot pulse"></span>Staking Pool Expansion</div>
+    <div class="thesis-item pending"><span class="dot"></span>DTCC Full Production Q4</div>
+    <div class="thesis-item pending"><span class="dot"></span>BlackRock ETF</div>
+    <div class="thesis-item pending"><span class="dot"></span>$1K Target</div>
+  </div>
+</div>
+
+<!-- SELF-SUSTAINABILITY DEADLINE -->
+<div class="deadline-card">
+  <div class="deadline-icon">⏳</div>
+  <div class="deadline-text">
+    <div class="deadline-label">Treasury Exhaustion Deadline</div>
+    <div class="deadline-main">Protocol must be fee-funded by Early 2030 — 251.9M LINK remaining at 7% annual release rate</div>
+    <div class="deadline-sub">Fee revenue must cross $1.2B+ annually before emissions reach zero · Current: $430M+ confirmed</div>
+  </div>
+  <div class="deadline-timer" id="deadlineTimer">
+    <div class="timer-block"><div class="timer-num" id="t-years">3</div><div class="timer-unit">Years</div></div>
+    <div class="timer-block"><div class="timer-num" id="t-months">6</div><div class="timer-unit">Months</div></div>
+    <div class="timer-block"><div class="timer-num" id="t-days">-</div><div class="timer-unit">Days</div></div>
+  </div>
+</div>
+
+<!-- CORE METRICS -->
+<div class="section-label">Core Security Metrics</div>
+
+<!-- COLLATERAL SECURITY GAUGE — HERO METRIC -->
+<div class="gauge-section">
+  <div class="gauge-card">
+    <div class="gauge-title">Staking Collateral vs TVS — The Critical Ratio</div>
+    <div class="gauge-main">
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:4px;">CURRENT SECURITY RATIO</div>
+        <div class="gauge-number" id="securityRatio">0.54%</div>
+        <div style="font-size:11px;color:var(--red);margin-top:6px;font-family:'IBM Plex Mono',monospace;">⚠ CRITICALLY THIN · MINIMUM VIABLE = 1%</div>
+      </div>
+      <div class="gauge-context">
+        <div class="gauge-row">
+          <span class="gauge-row-label">Staking Pool Size</span>
+          <span class="gauge-row-val" id="stakingPool">75M LINK</span>
+        </div>
+        <div class="gauge-row">
+          <span class="gauge-row-label">Price per LINK</span>
+          <span class="gauge-row-val" id="pricePerLink">$7.98</span>
+        </div>
+        <div class="gauge-row">
+          <span class="gauge-row-label">Total Staking Collateral</span>
+          <span class="gauge-row-val" id="totalCollateral">$598M</span>
+        </div>
+        <div class="gauge-row">
+          <span class="gauge-row-label">Confirmed TVS (on-chain)</span>
+          <span class="gauge-row-val">$110B</span>
+        </div>
+        <div class="gauge-row">
+          <span class="gauge-row-label">Post-Swift/DTCC TVS (est.)</span>
+          <span class="gauge-row-val">$300B–$500B</span>
+        </div>
+        <div class="gauge-row">
+          <span class="gauge-row-label">Collateral Gap to 5%</span>
+          <span class="gauge-row-val" id="collateralGap" style="color:var(--red)">$4.9B</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRICE THRESHOLDS -->
+    <div class="gauge-thresholds">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Required LINK Price for Security Credibility (200M staked pool)</div>
+
+      <div class="threshold-row">
+        <div class="threshold-label" style="color:var(--muted)">1% · Min viable ($110B TVS)</div>
+        <div class="threshold-price" style="color:var(--muted)">$5.50</div>
+        <div class="threshold-bar-wrap"><div class="threshold-bar-fill fill-green" style="width:100%"></div></div>
+        <div style="font-size:9px;color:var(--green);font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;">PASSED</div>
+      </div>
+
+      <div class="threshold-row">
+        <div class="threshold-label" style="color:var(--yellow)">5% · Inst. credible ($110B TVS)</div>
+        <div class="threshold-price" style="color:var(--yellow)">$27.50</div>
+        <div class="threshold-bar-wrap"><div class="threshold-bar-fill fill-yellow" style="width:29%" id="bar-27"></div></div>
+        <div style="font-size:9px;color:var(--yellow);font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;">29%</div>
+      </div>
+
+      <div class="threshold-row">
+        <div class="threshold-label" style="color:var(--yellow)">5% · Inst. credible ($300B TVS)</div>
+        <div class="threshold-price" style="color:var(--yellow)">$75</div>
+        <div class="threshold-bar-wrap"><div class="threshold-bar-fill fill-yellow" style="width:11%" id="bar-75"></div></div>
+        <div style="font-size:9px;color:var(--yellow);font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;">11%</div>
+      </div>
+
+      <div class="threshold-row">
+        <div class="threshold-label" style="color:var(--blue)">10% · Robust ($300B TVS)</div>
+        <div class="threshold-price" style="color:var(--blue)">$150</div>
+        <div class="threshold-bar-wrap"><div class="threshold-bar-fill fill-blue" style="width:5%" id="bar-150"></div></div>
+        <div style="font-size:9px;color:var(--blue);font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;">5%</div>
+      </div>
+
+      <div class="threshold-row">
+        <div class="threshold-label" style="color:var(--blue)">10% · Robust ($500B TVS)</div>
+        <div class="threshold-price" style="color:var(--blue)">$250</div>
+        <div class="threshold-bar-wrap"><div class="threshold-bar-fill fill-blue" style="width:3%" id="bar-250"></div></div>
+        <div style="font-size:9px;color:var(--blue);font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;">3%</div>
+      </div>
+
+      <div class="threshold-row">
+        <div class="threshold-label" style="color:var(--text)">Escape Velocity Floor</div>
+        <div class="threshold-price" style="color:var(--bright);font-size:14px;">$100</div>
+        <div class="threshold-bar-wrap"><div class="threshold-bar-fill" style="width:8%;background:linear-gradient(90deg,var(--yellow),var(--green))"></div></div>
+        <div style="font-size:9px;color:var(--bright);font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;">8%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 KEY METRICS -->
+<div class="grid-4">
+  <div class="card green">
+    <div class="card-label">Chainlink Reserve (PAL)</div>
+    <div class="card-value">3.06M</div>
+    <div class="card-sub">LINK accumulated via PAL</div>
+    <div class="card-change pos">+1.47M in Q1 2026 · 3× prior rate</div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Accumulation vs 10M Target</span><span>30.6%</span></div>
+      <div class="progress-track"><div class="progress-fill fill-green" style="width:30.6%"></div></div>
+    </div>
+    <div class="card-source">→ <a href="https://reserve.chain.link" target="_blank">reserve.chain.link</a></div>
+  </div>
+
+  <div class="card blue">
+    <div class="card-label">Staking Pool (v0.3)</div>
+    <div class="card-value">75M</div>
+    <div class="card-sub">LINK staked · 4.5% APY</div>
+    <div class="card-change" style="color:var(--blue)">Target: 200M · Gap: 125M LINK</div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Progress to 200M Target</span><span>37.5%</span></div>
+      <div class="progress-track"><div class="progress-fill fill-blue" style="width:37.5%"></div></div>
+    </div>
+    <div class="card-source">→ <a href="https://staking.chain.link" target="_blank">staking.chain.link</a></div>
+  </div>
+
+  <div class="card yellow">
+    <div class="card-label">Annualized Fee Revenue</div>
+    <div class="card-value">$430M+</div>
+    <div class="card-sub">On + off-chain confirmed</div>
+    <div class="card-change pos">CCIP +213% QoQ · SVR $8.3M Q1</div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Progress to $1.2B Sustainability</span><span>36%</span></div>
+      <div class="progress-track"><div class="progress-fill fill-yellow" style="width:36%"></div></div>
+    </div>
+    <div class="card-source">→ <a href="https://defillama.com/protocol/chainlink-staking" target="_blank">defillama.com</a></div>
+  </div>
+
+  <div class="card red">
+    <div class="card-label">Market Cap vs ATH</div>
+    <div class="card-value">$5.97B</div>
+    <div class="card-sub">Rank #20 · FDV $7.98B</div>
+    <div class="card-change neg">84% below ATH of $52.76</div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Price vs ATH Recovery</span><span>15%</span></div>
+      <div class="progress-track"><div class="progress-fill fill-red" style="width:15%"></div></div>
+    </div>
+    <div class="card-source">→ <a href="https://www.coingecko.com/en/coins/chainlink" target="_blank">coingecko.com</a></div>
+  </div>
+</div>
+
+<!-- SECONDARY METRICS -->
+<div class="section-label">Protocol Health</div>
+<div class="grid-3">
+  <div class="card blue">
+    <div class="card-label">CCIP Transfer Volume</div>
+    <div class="card-value">$18B</div>
+    <div class="card-sub">Q1 2026 · 70+ chains</div>
+    <div class="card-change pos">+319% YoY · +213% QoQ fees</div>
+    <div class="card-source">→ <a href="https://data.chain.link" target="_blank">data.chain.link</a></div>
+  </div>
+
+  <div class="card green">
+    <div class="card-label">SVR MEV Recaptured</div>
+    <div class="card-value">$18.3M</div>
+    <div class="card-sub">All-time · $8.3M in Q1 2026</div>
+    <div class="card-change pos">99% oracle MEV market share</div>
+    <div class="card-source">→ <a href="https://defillama.com/protocol/chainlink-staking" target="_blank">defillama.com</a></div>
+  </div>
+
+  <div class="card yellow">
+    <div class="card-label">Wallet Growth (30d)</div>
+    <div class="card-value">892K</div>
+    <div class="card-sub">Unique holders</div>
+    <div class="card-change pos">+8,000 wallets in 5 days · Accumulation signal</div>
+    <div class="card-source">→ <a href="https://santiment.net" target="_blank">santiment.net</a></div>
+  </div>
+
+  <div class="card blue">
+    <div class="card-label">Total Value Secured</div>
+    <div class="card-value">$110B</div>
+    <div class="card-sub">On-chain confirmed · +$15T YoY</div>
+    <div class="card-change pos">Post-Swift/DTCC est: $300B–$500B</div>
+    <div class="card-source">→ <a href="https://data.chain.link" target="_blank">data.chain.link</a></div>
+  </div>
+
+  <div class="card green">
+    <div class="card-label">stLINK Liquid Staking</div>
+    <div class="card-value">stake.link</div>
+    <div class="card-sub">Liquid staking positions + stLINK</div>
+    <div class="card-change pos">Captures institutional staking without 28d lock</div>
+    <div class="card-source">→ <a href="https://stake.link/dashboard" target="_blank">stake.link/dashboard</a></div>
+  </div>
+
+  <div class="card yellow">
+    <div class="card-label">Treasury Remaining</div>
+    <div class="card-value">251.9M</div>
+    <div class="card-sub">LINK · 7% annual release rate</div>
+    <div class="card-change neg">~3.6 years to exhaustion · Early 2030</div>
+    <div class="progress-wrap">
+      <div class="progress-meta"><span>Treasury Depleted</span><span>74.8%</span></div>
+      <div class="progress-track"><div class="progress-fill fill-yellow" style="width:74.8%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAL FLYWHEEL -->
+<div class="section-label">Payment Abstraction Flywheel</div>
+<div class="flywheel-card">
+  <div class="flywheel-title">Self-Reinforcing Closed-Loop Economic System · Currently Operational</div>
+  <div class="flywheel-steps">
+    <div class="fw-step">
+      <div class="fw-step-icon">🏦</div>
+      <div class="fw-step-label">Enterprise pays in USD/USDC/ETH</div>
+      <div class="fw-step-val">$430M+ / yr</div>
+    </div>
+    <div class="fw-arrow">→</div>
+    <div class="fw-step">
+      <div class="fw-step-icon">⚡</div>
+      <div class="fw-step-label">PAL auto-converts via Uniswap V3</div>
+      <div class="fw-step-val">Programmatic</div>
+    </div>
+    <div class="fw-arrow">→</div>
+    <div class="fw-step">
+      <div class="fw-step-icon">🏦</div>
+      <div class="fw-step-label">LINK enters Reserve · No withdrawals for years</div>
+      <div class="fw-step-val">3.06M locked</div>
+    </div>
+    <div class="fw-arrow">→</div>
+    <div class="fw-step">
+      <div class="fw-step-icon">📈</div>
+      <div class="fw-step-label">Buy pressure raises LINK price</div>
+      <div class="fw-step-val">Supply compression</div>
+    </div>
+    <div class="fw-arrow">→</div>
+    <div class="fw-step">
+      <div class="fw-step-icon">🔒</div>
+      <div class="fw-step-label">Higher price closes collateral gap</div>
+      <div class="fw-step-val">Security ratio ↑</div>
+    </div>
+    <div class="fw-arrow">→</div>
+    <div class="fw-step">
+      <div class="fw-step-icon">🌐</div>
+      <div class="fw-step-label">More institutions deploy → more fees</div>
+      <div class="fw-step-val">DTCC + Swift</div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICE SCENARIO TABLE -->
+<div class="section-label">Security Model — Price × Pool Scenarios</div>
+<div class="card" style="margin-bottom:16px;padding:0;overflow:hidden;">
+  <table style="width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:11px;">
+    <thead>
+      <tr style="background:var(--bg);">
+        <th style="padding:10px 14px;text-align:left;color:var(--muted);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);">Pool Size</th>
+        <th style="padding:10px 14px;text-align:right;color:var(--muted);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);">Price</th>
+        <th style="padding:10px 14px;text-align:right;color:var(--muted);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);">Collateral</th>
+        <th style="padding:10px 14px;text-align:right;color:var(--muted);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);">vs $110B TVS</th>
+        <th style="padding:10px 14px;text-align:right;color:var(--muted);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);">vs $300B TVS</th>
+        <th style="padding:10px 14px;text-align:left;color:var(--muted);font-weight:400;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border);">Status</th>
+      </tr>
+    </thead>
+    <tbody id="scenarioTable">
+    </tbody>
+  </table>
+</div>
+
+<!-- TRACKING LINKS -->
+<div class="section-label">Live Data Sources — Track The Thesis</div>
+<div class="links-panel">
+  <div class="links-title">Official Dashboards · Bookmark All Six</div>
+  <div class="links-grid">
+    <a class="link-btn" href="https://staking.chain.link" target="_blank">
+      <div class="link-icon blue">⚡</div>
+      <div class="link-text">
+        <div class="link-name">staking.chain.link</div>
+        <div class="link-desc">Pool size · APY · Your rewards · Ramp-up progress</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+    <a class="link-btn" href="https://reserve.chain.link" target="_blank">
+      <div class="link-icon green">🏦</div>
+      <div class="link-text">
+        <div class="link-name">reserve.chain.link</div>
+        <div class="link-desc">PAL accumulation · Reserve balance · Rate of growth</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+    <a class="link-btn" href="https://defillama.com/protocol/chainlink-staking" target="_blank">
+      <div class="link-icon yellow">📊</div>
+      <div class="link-text">
+        <div class="link-name">DefiLlama · Chainlink Staking</div>
+        <div class="link-desc">TVL · Fee revenue · PAL-to-Reserve flow · All on one screen</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+    <a class="link-btn" href="https://stake.link/dashboard" target="_blank">
+      <div class="link-icon red">🔗</div>
+      <div class="link-text">
+        <div class="link-name">stake.link Dashboard</div>
+        <div class="link-desc">Liquid staking · stLINK supply · Institutional staking layer</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+    <a class="link-btn" href="https://data.chain.link" target="_blank">
+      <div class="link-icon blue">🌐</div>
+      <div class="link-text">
+        <div class="link-name">data.chain.link</div>
+        <div class="link-desc">TVS · CCIP volume · Data Streams · Oracle feeds</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+    <a class="link-btn" href="https://app.chain.link/streams/billing" target="_blank">
+      <div class="link-icon green">💳</div>
+      <div class="link-text">
+        <div class="link-name">Data Streams Billing</div>
+        <div class="link-desc">Subscription revenue · SaaS billing model · Fee structure</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+    <a class="link-btn" href="https://dromos.kitchen/dashboards/net-flows" target="_blank">
+      <div class="link-icon yellow">📈</div>
+      <div class="link-text">
+        <div class="link-name">Dromos · Net Token Value Flows</div>
+        <div class="link-desc">Revenue vs emissions ratio · Watch LINK cross 1.0 · Daily update</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+  </div>
+</div>
+
+<!-- DROMOS NET FLOWS -->
+<div class="section-label">Protocol Profitability — Revenue vs Emissions Ratio</div>
+<div class="card" style="margin-bottom:16px;padding:0;overflow:hidden;border-color:var(--border);">
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:4px;">Dromos Kitchen · Net Token Value Flows · Updated Daily</div>
+      <div style="font-size:12px;color:var(--text);line-height:1.5;">Compares fee revenue against token emissions across DeFi protocols. <span style="color:var(--bright);font-weight:500;">Watch LINK's ratio cross 1.0</span> — that's the self-sustainability signal. When revenue exceeds emissions daily, the 2030 deadline is no longer a risk.</div>
+    </div>
+    <a href="https://dromos.kitchen/dashboards/net-flows" target="_blank" class="link-btn" style="min-width:160px;text-decoration:none;">
+      <div class="link-icon yellow">📈</div>
+      <div class="link-text">
+        <div class="link-name">Open Dromos</div>
+        <div class="link-desc">Live ratio dashboard</div>
+      </div>
+      <div class="link-arrow">↗</div>
+    </a>
+  </div>
+
+  <!-- WHAT TO WATCH GRID -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-bottom:1px solid var(--border);">
+    <div style="padding:14px 16px;border-right:1px solid var(--border);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:6px;">What You're Watching</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;color:var(--yellow);">LINK Ratio</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Fee Revenue ÷ Token Emissions</div>
+      <div style="font-size:11px;color:var(--text);margin-top:6px;">Find LINK in the protocol list. The ratio number is the signal.</div>
+    </div>
+    <div style="padding:14px 16px;border-right:1px solid var(--border);">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:6px;">Signal Thresholds</div>
+      <div style="font-size:11px;color:var(--text);line-height:1.8;font-family:'IBM Plex Mono',monospace;">
+        <span style="color:var(--red);">Below 0.5</span> · Heavy subsidy<br>
+        <span style="color:var(--yellow);">0.5 – 0.9</span> · Approaching<br>
+        <span style="color:var(--green);">1.0+</span> · Self-sustaining ✓<br>
+        <span style="color:var(--blue);">2.0+</span> · Surplus · Buybacks
+      </div>
+    </div>
+    <div style="padding:14px 16px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:6px;">Catalyst Triggers</div>
+      <div style="font-size:11px;color:var(--text);line-height:1.8;">
+        DTCC July test → ratio jumps<br>
+        DTCC Q4 full → ratio steps up<br>
+        Swift scaling → sustained gain<br>
+        PAL at full capacity → 2.0+
+      </div>
+    </div>
+  </div>
+
+  <!-- RATIO PROGRESS BAR -->
+  <div style="padding:14px 16px;">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px;">Estimated Profitability Journey — Fee Revenue vs $70M Annual Emissions</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+
+      <div style="display:flex;align-items:center;gap:10px;font-size:11px;">
+        <div style="min-width:130px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">Today · ~$430M rev</div>
+        <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+          <div style="width:61%;height:100%;background:var(--yellow);border-radius:3px;"></div>
+        </div>
+        <div style="min-width:40px;text-align:right;font-family:'IBM Plex Mono',monospace;color:var(--yellow);">0.61×</div>
+        <div style="min-width:90px;text-align:right;font-size:10px;color:var(--muted);">Approaching</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;font-size:11px;">
+        <div style="min-width:130px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">DTCC July · ~$700M</div>
+        <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+          <div style="width:80%;height:100%;background:var(--yellow);border-radius:3px;"></div>
+        </div>
+        <div style="min-width:40px;text-align:right;font-family:'IBM Plex Mono',monospace;color:var(--yellow);">~1.0×</div>
+        <div style="min-width:90px;text-align:right;font-size:10px;color:var(--green);">Crossover ✓</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;font-size:11px;">
+        <div style="min-width:130px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">DTCC Q4 · ~$1.5B</div>
+        <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+          <div style="width:90%;height:100%;background:var(--green);border-radius:3px;"></div>
+        </div>
+        <div style="min-width:40px;text-align:right;font-family:'IBM Plex Mono',monospace;color:var(--green);">~2.1×</div>
+        <div style="min-width:90px;text-align:right;font-size:10px;color:var(--green);">Surplus ✓</div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;font-size:11px;">
+        <div style="min-width:130px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">Full thesis · ~$3B+</div>
+        <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+          <div style="width:100%;height:100%;background:linear-gradient(90deg,var(--green),var(--blue));border-radius:3px;"></div>
+        </div>
+        <div style="min-width:40px;text-align:right;font-family:'IBM Plex Mono',monospace;color:var(--blue);">4.3×+</div>
+        <div style="min-width:90px;text-align:right;font-size:10px;color:var(--blue);">Buybacks ✓</div>
+      </div>
+
+    </div>
+    <div style="margin-top:10px;font-size:10px;color:#4a5568;font-family:'IBM Plex Mono',monospace;">Note: Dromos uses on-chain visible emissions only. Off-chain enterprise revenue not captured — actual ratio likely higher. Cross-reference with Token Terminal for confirmation. Community-built tool — verify before acting.</div>
+  </div>
+</div>
+
+<!-- ADD DROMOS TO LINKS PANEL -->
+
+<!-- SIGNAL CHECKLIST -->
+<div class="section-label">Flywheel Confirmation Signals — Watch All Five Simultaneously</div>
+<div class="grid-3">
+  <div class="card green">
+    <div class="card-label">Signal 1 · Reserve Acceleration</div>
+    <div style="font-size:12px;color:var(--text);line-height:1.6;margin-top:8px;">
+      When: Reserve adds <span style="color:var(--green);font-family:'IBM Plex Mono',monospace;">2M+ LINK/quarter</span><br>
+      Means: DTCC/Swift revenue flowing through PAL at scale<br>
+      Current: 1.47M/quarter · Watch for step-change in Q4 2026
+    </div>
+    <div style="margin-top:8px;"><a href="https://reserve.chain.link" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--green);text-decoration:none;">→ reserve.chain.link</a></div>
+  </div>
+  <div class="card blue">
+    <div class="card-label">Signal 2 · Fee Revenue Step-Change</div>
+    <div style="font-size:12px;color:var(--text);line-height:1.6;margin-top:8px;">
+      When: DefiLlama shows <span style="color:var(--blue);font-family:'IBM Plex Mono',monospace;">$50M+/month</span> fee revenue<br>
+      Means: Institutional production traffic hitting the network<br>
+      Current: ~$5.8M/month · 9× needed for sustainability signal
+    </div>
+    <div style="margin-top:8px;"><a href="https://defillama.com/protocol/chainlink-staking" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--blue);text-decoration:none;">→ defillama.com</a></div>
+  </div>
+  <div class="card yellow">
+    <div class="card-label">Signal 3 · Pool Expansion Race</div>
+    <div style="font-size:12px;color:var(--text);line-height:1.6;margin-top:8px;">
+      When: Pool expands past <span style="color:var(--yellow);font-family:'IBM Plex Mono',monospace;">150M LINK</span> and fills rapidly<br>
+      Means: Institutional staking race has begun · Supply shock<br>
+      Current: 75M · Watch for v0.4 expansion announcement
+    </div>
+    <div style="margin-top:8px;"><a href="https://staking.chain.link" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--yellow);text-decoration:none;">→ staking.chain.link</a></div>
+  </div>
+  <div class="card red">
+    <div class="card-label">Signal 4 · BTC Divergence</div>
+    <div style="font-size:12px;color:var(--text);line-height:1.6;margin-top:8px;">
+      When: BTC drops 20% and LINK drops <span style="color:var(--red);font-family:'IBM Plex Mono',monospace;">&lt;8%</span><br>
+      Means: Decoupling from crypto cycle has begun · New holders<br>
+      Current: 0.78 BTC correlation · Target: below 0.3 by 2028
+    </div>
+    <div style="margin-top:8px;"><a href="https://www.coingecko.com/en/coins/chainlink" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--red);text-decoration:none;">→ coingecko.com</a></div>
+  </div>
+  <div class="card yellow" style="--accent:var(--yellow);grid-column:span 2;">
+    <div class="card-label">Signal 5 · Dromos Profitability Ratio — THE CRITICAL SIGNAL</div>
+    <div style="display:flex;align-items:flex-start;gap:20px;margin-top:8px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:180px;">
+        <div style="font-size:12px;color:var(--text);line-height:1.6;">
+          When: LINK ratio on Dromos crosses <span style="color:var(--green);font-family:'IBM Plex Mono',monospace;">1.0</span> and holds for 2 quarters<br>
+          Means: Protocol is fully self-sustaining — 2030 deadline is no longer a risk<br>
+          Sustained above <span style="color:var(--blue);font-family:'IBM Plex Mono',monospace;">2.0</span> means surplus capital available for accelerated buybacks
+        </div>
+        <div style="margin-top:8px;"><a href="https://dromos.kitchen/dashboards/net-flows" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--yellow);text-decoration:none;">→ dromos.kitchen/dashboards/net-flows · Check weekly</a></div>
+      </div>
+      <div style="min-width:160px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Ratio Milestones</div>
+        <div style="font-size:11px;line-height:2;font-family:'IBM Plex Mono',monospace;">
+          <span style="color:var(--red);">0.61×</span> · Today (est.)<br>
+          <span style="color:var(--yellow);">1.0×</span> · DTCC July test<br>
+          <span style="color:var(--green);">2.1×</span> · DTCC Q4 full<br>
+          <span style="color:var(--blue);">4.3×</span> · Full thesis
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-left">
+    <span class="status-dot"></span>LINK THESIS DASHBOARD · Built July 12, 2026 · For research purposes only · Not financial advice
+  </div>
+  <div class="footer-right">
+    Escape Velocity Floor: <span style="color:var(--bright);font-family:'IBM Plex Mono',monospace;">$100</span> ·
+    2030 Deadline: <span style="color:var(--yellow);font-family:'IBM Plex Mono',monospace;">~3.6 years</span> ·
+    Current: <span style="color:var(--red);font-family:'IBM Plex Mono',monospace;" id="footerPrice">$7.98</span>
+  </div>
+</div>
+
+<script>
+// ── SCENARIO TABLE DATA ──
+const scenarios = [
+  { pool: '75M (current)',  price: 7.98,  collateral: 598.5e6,  vs110: 0.54, vs300: 0.20, status: 'critical', label: '⚠ Critical' },
+  { pool: '75M',           price: 27.50, collateral: 2062.5e6, vs110: 1.87, vs300: 0.69, status: 'thin',     label: '⚠ Thin' },
+  { pool: '200M',          price: 27.50, collateral: 5500e6,   vs110: 5.00, vs300: 1.83, status: 'viable',   label: '✓ Min viable' },
+  { pool: '200M',          price: 75,    collateral: 15e9,      vs110: 13.6, vs300: 5.00, status: 'good',     label: '✓ Credible' },
+  { pool: '200M',          price: 100,   collateral: 20e9,      vs110: 18.2, vs300: 6.67, status: 'good',     label: '✓ Escape velocity' },
+  { pool: '200M',          price: 150,   collateral: 30e9,      vs110: 27.3, vs300: 10.0, status: 'robust',   label: '✓ Robust' },
+  { pool: '200M',          price: 250,   collateral: 50e9,      vs110: 45.5, vs300: 16.7, status: 'robust',   label: '✓ Fortress' },
+  { pool: '200M',          price: 500,   collateral: 100e9,     vs110: 90.9, vs300: 33.3, status: 'robust',   label: '✓ 2040 Target' },
+];
+
+const statusColors = {
+  critical: 'var(--red)',
+  thin:     'var(--yellow)',
+  viable:   '#5a8a5a',
+  good:     'var(--green)',
+  robust:   'var(--blue)',
+};
+
+function fmtCollateral(v) {
+  if (v >= 1e12) return '$' + (v/1e12).toFixed(1) + 'T';
+  if (v >= 1e9)  return '$' + (v/1e9).toFixed(1) + 'B';
+  return '$' + (v/1e6).toFixed(0) + 'M';
+}
+
+const tbody = document.getElementById('scenarioTable');
+scenarios.forEach((s, i) => {
+  const isCurrentRow = i === 0;
+  const bg = isCurrentRow ? 'background:var(--red-dim);' : (i % 2 === 0 ? '' : 'background:rgba(255,255,255,0.01);');
+  const color = statusColors[s.status];
+  tbody.innerHTML += `
+    <tr style="${bg}">
+      <td style="padding:9px 14px;border-bottom:1px solid var(--border);color:var(--text);">${s.pool}</td>
+      <td style="padding:9px 14px;border-bottom:1px solid var(--border);text-align:right;color:var(--bright);">$${s.price.toLocaleString()}</td>
+      <td style="padding:9px 14px;border-bottom:1px solid var(--border);text-align:right;color:var(--bright);">${fmtCollateral(s.collateral)}</td>
+      <td style="padding:9px 14px;border-bottom:1px solid var(--border);text-align:right;color:${s.vs110 >= 5 ? 'var(--green)' : s.vs110 >= 1 ? 'var(--yellow)' : 'var(--red)'};">${s.vs110.toFixed(1)}%</td>
+      <td style="padding:9px 14px;border-bottom:1px solid var(--border);text-align:right;color:${s.vs300 >= 5 ? 'var(--green)' : s.vs300 >= 1 ? 'var(--yellow)' : 'var(--red)'};">${s.vs300.toFixed(1)}%</td>
+      <td style="padding:9px 14px;border-bottom:1px solid var(--border);color:${color};font-weight:500;">${s.label}</td>
+    </tr>`;
+});
+
+// ── DEADLINE COUNTDOWN ──
+function updateDeadline() {
+  const deadline = new Date('2030-02-01T00:00:00Z');
+  const now = new Date();
+  const diff = deadline - now;
+  if (diff <= 0) return;
+  const days = Math.floor(diff / 86400000);
+  const years = Math.floor(days / 365);
+  const months = Math.floor((days % 365) / 30);
+  const remDays = days % 30;
+  document.getElementById('t-years').textContent = years;
+  document.getElementById('t-months').textContent = months;
+  document.getElementById('t-days').textContent = remDays;
+}
+updateDeadline();
+setInterval(updateDeadline, 60000);
+
+// ── LIVE PRICE FETCH ──
+async function fetchPrice() {
+  try {
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=chainlink&vs_currencies=usd&include_24hr_change=true');
+    const data = await res.json();
+    const price = data?.chainlink?.usd;
+    const change = data?.chainlink?.usd_24h_change;
+    if (!price) return;
+
+    const priceStr = '$' + price.toFixed(2);
+    document.getElementById('linkPrice').textContent = priceStr;
+    document.getElementById('pricePerLink').textContent = priceStr;
+    document.getElementById('footerPrice').textContent = priceStr;
+
+    if (change !== undefined) {
+      const sign = change >= 0 ? '+' : '';
+      const cls = change >= 0 ? 'pos' : 'neg';
+      document.getElementById('priceChange').textContent = `${sign}${change.toFixed(2)}% (24h)`;
+      document.getElementById('priceChange').className = `price-change ${cls}`;
+    }
+
+    // Update collateral & ratio
+    const pool = 75e6;
+    const collateral = pool * price;
+    const tvs = 110e9;
+    const ratio = (collateral / tvs * 100).toFixed(2);
+    const gap = (tvs * 0.05 - collateral);
+
+    document.getElementById('totalCollateral').textContent = fmtCollateral(collateral);
+    document.getElementById('securityRatio').textContent = ratio + '%';
+    document.getElementById('collateralGap').textContent = gap > 0 ? fmtCollateral(gap) + ' short' : 'EXCEEDED';
+
+    // Update threshold bars (% of target price reached)
+    const targets = [
+      { id: 'bar-27',  target: 27.50 },
+      { id: 'bar-75',  target: 75 },
+      { id: 'bar-150', target: 150 },
+      { id: 'bar-250', target: 250 },
+    ];
+    targets.forEach(t => {
+      const pct = Math.min(100, (price / t.target * 100)).toFixed(0);
+      const el = document.getElementById(t.id);
+      if (el) el.style.width = pct + '%';
+    });
+
+  } catch(e) {
+    document.getElementById('priceChange').textContent = 'Price feed unavailable';
+  }
+}
+
+fetchPrice();
+setInterval(fetchPrice, 30000);
+</script>
+</body>
+</html>
